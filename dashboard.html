@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CV Information Extractor — Recruiter Dashboard</title>
+<style>
+  :root{
+    --bg:#0f1420; --panel:#171e2e; --panel2:#1e2739; --line:#2a3550;
+    --text:#e6ebf5; --muted:#8a96b0; --accent:#4f8cff; --accent2:#7c5cff;
+    --good:#2fbf71; --mid:#f5a524; --bad:#ef5b5b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+  header{display:flex;align-items:center;justify-content:space-between;padding:18px 28px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,#141b2b,#1a1f3a)}
+  header h1{margin:0;font-size:19px;font-weight:600}
+  header p{margin:2px 0 0;color:var(--muted);font-size:12.5px}
+  .badge{background:#24304a;border:1px solid var(--line);color:var(--muted);padding:5px 10px;border-radius:999px;font-size:12px}
+  main{padding:22px 28px;display:grid;gap:18px;max-width:1400px;margin:0 auto}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .kpi .label{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+  .kpi .value{font-size:28px;font-weight:650;margin-top:6px}
+  .kpi .sub{color:var(--muted);font-size:12px;margin-top:2px}
+  .grid2{display:grid;grid-template-columns:1.7fr 1fr;gap:18px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+  .card h2{margin:0 0 12px;font-size:15px;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:10px}
+  textarea{width:100%;min-height:120px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px;font-family:Consolas,monospace;font-size:12.5px;resize:vertical}
+  input[type=text],select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px}
+  button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:600;cursor:pointer;font-size:13px}
+  button.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+  button.danger{background:transparent;border:1px solid #5a2c35;color:var(--bad)}
+  button:hover{filter:brightness(1.1)}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .msg{font-size:12.5px;margin-top:8px;min-height:18px}
+  .msg.ok{color:var(--good)} .msg.err{color:var(--bad)}
+  table{width:100%;border-collapse:collapse}
+  th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+  th{color:var(--muted);font-weight:500;font-size:12px;text-transform:uppercase;letter-spacing:.04em;cursor:pointer;user-select:none}
+  tbody tr{cursor:pointer} tbody tr:hover{background:var(--panel2)} tbody tr.sel{background:#22304d}
+  .score{display:inline-flex;align-items:center;gap:8px;min-width:120px}
+  .bar{flex:1;height:7px;background:#263049;border-radius:4px;overflow:hidden}
+  .bar>span{display:block;height:100%;border-radius:4px}
+  .chip{display:inline-block;background:#24304a;border:1px solid var(--line);border-radius:999px;padding:2px 9px;margin:2px 3px 2px 0;font-size:11.5px}
+  .chip.hard{border-color:#2f4f8f;color:#9dbbff}.chip.soft{border-color:#5b3f8f;color:#c7b0ff}.chip.tool{border-color:#2a6b55;color:#8fe0bf}
+  .skillrow{display:grid;grid-template-columns:120px 1fr 28px;gap:10px;align-items:center;margin:7px 0;font-size:13px}
+  .skillrow .bar{height:10px}
+  .detail .name{font-size:18px;font-weight:650}
+  .detail .meta{color:var(--muted);font-size:12.5px;margin:4px 0 12px;line-height:1.6}
+  .detail h3{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:14px 0 6px}
+  .tl{border-left:2px solid var(--line);padding-left:12px;margin-left:4px}
+  .tl div{margin-bottom:9px}.tl b{font-weight:600}.tl small{color:var(--muted);display:block}
+  .empty{color:var(--muted);text-align:center;padding:30px 0}
+  .warn{color:var(--mid);font-size:12.5px}
+  .donut{display:flex;align-items:center;gap:18px}
+  .legend div{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px}
+  .dot{width:10px;height:10px;border-radius:3px}
+  @media (max-width:1000px){.kpis{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>CV Information Extractor — Recruiter Dashboard</h1>
+    <p>AI Agent IBM Bob · tempel output JSON dari Bob untuk menambahkan kandidat</p>
+  </div>
+  <span class="badge" id="countBadge">0 kandidat</span>
+</header>
+
+<main>
+  <section class="kpis">
+    <div class="kpi"><div class="label">Total Kandidat</div><div class="value" id="kTotal">0</div><div class="sub" id="kTotalSub">—</div></div>
+    <div class="kpi"><div class="label">Rata-rata Match Score</div><div class="value" id="kScore">—</div><div class="sub" id="kScoreSub">—</div></div>
+    <div class="kpi"><div class="label">Rata-rata Pengalaman</div><div class="value" id="kExp">—</div><div class="sub">tahun</div></div>
+    <div class="kpi"><div class="label">Skill Terbanyak</div><div class="value" id="kSkill" style="font-size:22px">—</div><div class="sub" id="kSkillSub">—</div></div>
+  </section>
+
+  <section class="card">
+    <h2>Input Hasil Ekstraksi IBM Bob
+      <span class="row">
+        <button class="ghost" id="btnSample">Muat data contoh</button>
+        <button class="ghost" id="btnExport">Export CSV</button>
+        <button class="danger" id="btnClear">Hapus semua</button>
+      </span>
+    </h2>
+    <textarea id="jsonIn" placeholder='Paste JSON dari IBM Bob di sini (satu objek kandidat atau array beberapa kandidat)…'></textarea>
+    <div class="row" style="margin-top:10px">
+      <button id="btnAdd">+ Tambah Kandidat</button>
+      <span class="msg" id="msg"></span>
+    </div>
+  </section>
+
+  <section class="grid2">
+    <div class="card">
+      <h2>Ranking Kandidat
+        <span class="row">
+          <input type="text" id="search" placeholder="Cari nama / skill…">
+          <select id="filterScore">
+            <option value="0">Semua skor</option>
+            <option value="80">Skor ≥ 80</option>
+            <option value="60">Skor ≥ 60</option>
+          </select>
+        </span>
+      </h2>
+      <table>
+        <thead><tr>
+          <th data-k="rank">#</th><th data-k="name">Nama</th><th data-k="edu">Pendidikan</th>
+          <th data-k="exp">Pengalaman</th><th data-k="score">Match Score</th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+      <div class="empty" id="emptyTbl">Belum ada kandidat. Paste JSON dari Bob atau klik "Muat data contoh".</div>
+    </div>
+
+    <div class="card detail" id="detail"><div class="empty">Klik kandidat untuk melihat profil lengkap.</div></div>
+  </section>
+
+  <section class="grid2">
+    <div class="card"><h2>Top 10 Skill di Pool Kandidat</h2><div id="skills"></div></div>
+    <div class="card">
+      <h2>Distribusi Match Score</h2>
+      <div class="donut"><svg id="donut" width="150" height="150" viewBox="0 0 42 42"></svg><div class="legend" id="legend"></div></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const STORE_KEY = "cvx_candidates_v1";
+let candidates = [];
+let selected = null;
+let sortKey = "score", sortDir = -1;
+
+const SAMPLE = [
+  {"personal_info":{"full_name":"Rina Maharani","email":"rina.maharani@email.com","phone":"+6285711223344","location":"Jakarta Selatan","linkedin":"linkedin.com/in/rinamaharani","portfolio":null},
+   "summary":"Frontend developer berpengalaman membangun aplikasi web responsif dengan React dan Next.js, terbiasa bekerja dalam tim Agile.",
+   "education":[{"institution":"Universitas Padjadjaran","degree":"S1","major":"Teknik Informatika","start_date":"2018-08","end_date":"2022-08","gpa":"3.71"}],
+   "work_experience":[{"company":"PT Solusi Digital Nusantara","position":"Frontend Developer","start_date":"2023-03","end_date":"present","description":"Dashboard internal React + TypeScript untuk 500+ pengguna"},{"company":"Startup Kopi Kita","position":"Web Developer Intern","start_date":"2022-07","end_date":"2022-12","description":"Landing page dan integrasi API pembayaran"}],
+   "total_experience_years":4.2,
+   "skills":{"hard_skills":["React","Next.js","TypeScript","Tailwind CSS","REST API"],"soft_skills":["Problem solving","Teamwork"],"tools":["Git","Figma"]},
+   "certifications":[{"name":"Meta Front-End Developer Professional Certificate","issuer":"Coursera","year":"2023"}],
+   "languages":["Indonesia","Inggris"],"match_score":88,"match_reason":"Pengalaman React/Next.js dan TypeScript sangat sesuai dengan posisi Frontend Developer.","missing_fields":["portfolio"]},
+  {"personal_info":{"full_name":"Budi Santoso","email":"budi@mail.com","phone":"+6281234567890","location":"Bandung","linkedin":null,"portfolio":null},
+   "summary":"Data analyst dengan latar belakang statistika, terbiasa mengolah data dengan Python dan SQL serta membuat visualisasi di Tableau.",
+   "education":[{"institution":"Universitas Indonesia","degree":"S1","major":"Statistika","start_date":"2017-08","end_date":"2021-08","gpa":"3.60"}],
+   "work_experience":[{"company":"PT Maju","position":"Data Analyst","start_date":"2022-01","end_date":"present","description":null}],
+   "total_experience_years":4.9,
+   "skills":{"hard_skills":["Python","SQL","Statistika"],"soft_skills":["Komunikasi"],"tools":["Tableau","Excel"]},
+   "certifications":[],"languages":["Indonesia"],"match_score":54,"match_reason":"Kuat di data, namun belum ada pengalaman frontend/React.","missing_fields":["linkedin","portfolio","certifications"]},
+  {"personal_info":{"full_name":"Sarah Wijaya","email":"sarah.w@email.com","phone":"+6281399887766","location":"Tangerang Selatan","linkedin":"linkedin.com/in/sarahwijaya","portfolio":"sarahw.dev"},
+   "summary":"Fullstack developer dengan fokus frontend, berpengalaman di React, Node.js, dan desain UI.",
+   "education":[{"institution":"BINUS University","degree":"S1","major":"Computer Science","start_date":"2016-09","end_date":"2020-08","gpa":"3.55"}],
+   "work_experience":[{"company":"PT Tokopintar","position":"Software Engineer","start_date":"2021-02","end_date":"present","description":"Membangun fitur checkout dengan React dan Node.js"},{"company":"Agensi Kreatif Lima","position":"Junior Web Developer","start_date":"2020-09","end_date":"2021-01","description":null}],
+   "total_experience_years":6.2,
+   "skills":{"hard_skills":["React","Node.js","TypeScript","GraphQL"],"soft_skills":["Leadership","Teamwork"],"tools":["Git","Figma","Docker"]},
+   "certifications":[{"name":"AWS Cloud Practitioner","issuer":"Amazon","year":"2022"}],
+   "languages":["Indonesia","Inggris"],"match_score":92,"match_reason":"Pengalaman 6 tahun dengan React dan TypeScript, plus portofolio.","missing_fields":[]},
+  {"personal_info":{"full_name":"Dimas Pratama","email":"dimas.p@email.com","phone":null,"location":"Depok","linkedin":null,"portfolio":null},
+   "summary":"Fresh graduate informatika yang tertarik pada pengembangan web dan pernah membuat proyek pribadi dengan HTML, CSS, dan JavaScript.",
+   "education":[{"institution":"Universitas Gunadarma","degree":"S1","major":"Informatika","start_date":"2021-08","end_date":"2025-08","gpa":"3.40"}],
+   "work_experience":[],"total_experience_years":0,
+   "skills":{"hard_skills":["HTML","CSS","JavaScript"],"soft_skills":["Cepat belajar"],"tools":["Git"]},
+   "certifications":[],"languages":["Indonesia"],"match_score":63,"match_reason":"Dasar web development ada, namun belum berpengalaman dengan React.","missing_fields":["phone","linkedin","portfolio","work_experience","certifications"]}
+];
+
+/* ---------- storage ---------- */
+function save(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(candidates)); }catch(e){} }
+function load(){ try{ const s = localStorage.getItem(STORE_KEY); if(s) candidates = JSON.parse(s); }catch(e){ candidates = []; } }
+
+/* ---------- helpers ---------- */
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const nameOf = c => c.personal_info?.full_name || "(tanpa nama)";
+const scoreOf = c => (typeof c.match_score === "number" ? c.match_score : null);
+const expOf = c => Number(c.total_experience_years) || 0;
+const eduOf = c => { const e = (c.education||[])[0]; return e ? [e.degree, e.major].filter(Boolean).join(" ") + (e.institution ? " — " + e.institution : "") : "—"; };
+const allSkills = c => [...(c.skills?.hard_skills||[]), ...(c.skills?.tools||[]), ...(c.skills?.soft_skills||[])];
+const scoreColor = s => s == null ? "#55607a" : s >= 80 ? "var(--good)" : s >= 60 ? "var(--mid)" : "var(--bad)";
+
+function extractJson(text){
+  // Ambil JSON dari output Bob meskipun ada ```json fence atau tabel markdown di bawahnya
+  const fence = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if(fence) text = fence[1];
+  const start = text.search(/[\[{]/);
+  if(start < 0) throw new Error("JSON tidak ditemukan");
+  const open = text[start], close = open === "{" ? "}" : "]";
+  let depth = 0, inStr = false, escp = false;
+  for(let i = start; i < text.length; i++){
+    const ch = text[i];
+    if(inStr){ if(escp) escp=false; else if(ch === "\\") escp=true; else if(ch === '"') inStr=false; continue; }
+    if(ch === '"') inStr = true;
+    else if(ch === open) depth++;
+    else if(ch === close){ depth--; if(depth === 0) return JSON.parse(text.slice(start, i+1)); }
+  }
+  throw new Error("JSON tidak lengkap");
+}
+
+/* ---------- actions ---------- */
+function addFromText(){
+  const msg = document.getElementById("msg");
+  const raw = document.getElementById("jsonIn").value.trim();
+  if(!raw){ msg.className="msg err"; msg.textContent="Kolom masih kosong."; return; }
+  try{
+    let data = extractJson(raw);
+    if(!Array.isArray(data)) data = [data];
+    const valid = data.filter(d => d && d.personal_info && !d.error);
+    const rejected = data.length - valid.length;
+    if(!valid.length) throw new Error(data[0]?.error || "Format bukan output CV Extractor");
+    let replaced = 0;
+    valid.forEach(v => {
+      const key = (v.personal_info?.email || nameOf(v)).toLowerCase();
+      const idx = candidates.findIndex(c => (c.personal_info?.email || nameOf(c)).toLowerCase() === key);
+      if(idx >= 0){ candidates[idx] = v; replaced++; selected = idx; } else { candidates.push(v); selected = candidates.length - 1; }
+    });
+    save(); render();
+    document.getElementById("jsonIn").value = "";
+    msg.className = "msg ok";
+    msg.textContent = `${valid.length - replaced} kandidat ditambahkan` + (replaced ? `, ${replaced} kandidat diperbarui (email sama).` : ".") + (rejected ? ` ${rejected} data ditolak (bukan CV).` : "");
+  }catch(e){ msg.className="msg err"; msg.textContent = "Gagal membaca JSON: " + e.message; }
+}
+
+function exportCsv(){
+  if(!candidates.length) return;
+  const head = ["Nama","Email","Telepon","Lokasi","Pendidikan","Pengalaman (tahun)","Match Score","Hard Skills","Tools","Alasan"];
+  const rows = candidates.map(c => [nameOf(c), c.personal_info?.email, c.personal_info?.phone, c.personal_info?.location, eduOf(c), expOf(c), scoreOf(c) ?? "", (c.skills?.hard_skills||[]).join("; "), (c.skills?.tools||[]).join("; "), c.match_reason]);
+  const csv = [head, ...rows].map(r => r.map(v => `"${String(v ?? "").replace(/"/g,'""')}"`).join(",")).join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["﻿"+csv], {type:"text/csv"}));
+  a.download = "kandidat_cv_extractor.csv"; a.click();
+}
+
+/* ---------- render ---------- */
+function filtered(){
+  const q = document.getElementById("search").value.toLowerCase();
+  const min = Number(document.getElementById("filterScore").value);
+  return candidates.map((c,i)=>({c,i})).filter(({c}) => {
+    const hay = (nameOf(c) + " " + allSkills(c).join(" ")).toLowerCase();
+    return hay.includes(q) && (min === 0 || (scoreOf(c) ?? -1) >= min);
+  });
+}
+
+function render(){
+  document.getElementById("countBadge").textContent = `${candidates.length} kandidat`;
+  renderKpis(); renderTable(); renderSkills(); renderDonut(); renderDetail();
+}
+
+function renderKpis(){
+  const n = candidates.length;
+  const scores = candidates.map(scoreOf).filter(s => s != null);
+  const avgS = scores.length ? Math.round(scores.reduce((a,b)=>a+b,0)/scores.length) : null;
+  const avgE = n ? (candidates.reduce((a,c)=>a+expOf(c),0)/n).toFixed(1) : null;
+  const freq = skillFreq();
+  document.getElementById("kTotal").textContent = n;
+  document.getElementById("kTotalSub").textContent = n ? `${candidates.filter(c=>(scoreOf(c)??0)>=80).length} kandidat skor ≥ 80` : "—";
+  document.getElementById("kScore").textContent = avgS ?? "—";
+  document.getElementById("kScore").style.color = scoreColor(avgS);
+  document.getElementById("kScoreSub").textContent = scores.length ? `dari ${scores.length} kandidat bernilai` : "belum ada skor";
+  document.getElementById("kExp").textContent = avgE ?? "—";
+  document.getElementById("kSkill").textContent = freq[0]?.[0] ?? "—";
+  document.getElementById("kSkillSub").textContent = freq[0] ? `dimiliki ${freq[0][1]} kandidat` : "—";
+}
+
+function renderTable(){
+  const rows = filtered();
+  const val = ({c}) => ({name:nameOf(c).toLowerCase(), edu:eduOf(c), exp:expOf(c), score:scoreOf(c) ?? -1, rank:scoreOf(c) ?? -1})[sortKey];
+  rows.sort((a,b) => (val(a) > val(b) ? 1 : val(a) < val(b) ? -1 : 0) * sortDir);
+  document.getElementById("emptyTbl").style.display = candidates.length ? "none" : "block";
+  document.getElementById("tbody").innerHTML = rows.map(({c,i},r) => {
+    const s = scoreOf(c);
+    return `<tr data-i="${i}" class="${selected===i?"sel":""}">
+      <td>${r+1}</td>
+      <td><b>${esc(nameOf(c))}</b><br><small style="color:var(--muted)">${esc((c.work_experience||[])[0]?.position || "Belum ada pengalaman")}</small></td>
+      <td>${esc(eduOf(c))}</td>
+      <td>${expOf(c)} th</td>
+      <td><span class="score"><b style="color:${scoreColor(s)};min-width:28px">${s ?? "—"}</b><span class="bar"><span style="width:${s??0}%;background:${scoreColor(s)}"></span></span></span></td>
+    </tr>`;
+  }).join("");
+  document.querySelectorAll("#tbody tr").forEach(tr => tr.onclick = () => { selected = Number(tr.dataset.i); render(); });
+}
+
+function skillFreq(){
+  const m = {};
+  candidates.forEach(c => new Set([...(c.skills?.hard_skills||[]), ...(c.skills?.tools||[])]).forEach(s => m[s] = (m[s]||0)+1));
+  return Object.entries(m).sort((a,b) => b[1]-a[1]);
+}
+
+function renderSkills(){
+  const f = skillFreq().slice(0,10), max = f[0]?.[1] || 1;
+  document.getElementById("skills").innerHTML = f.length ? f.map(([s,n]) =>
+    `<div class="skillrow"><span>${esc(s)}</span><span class="bar"><span style="width:${n/max*100}%;background:linear-gradient(90deg,var(--accent),var(--accent2))"></span></span><b>${n}</b></div>`).join("")
+    : `<div class="empty">Belum ada data.</div>`;
+}
+
+function renderDonut(){
+  const b = [
+    {label:"Sangat cocok (≥ 80)", color:"#2fbf71", n:0},
+    {label:"Cukup cocok (60–79)", color:"#f5a524", n:0},
+    {label:"Kurang cocok (< 60)", color:"#ef5b5b", n:0},
+    {label:"Tanpa skor", color:"#55607a", n:0}];
+  candidates.forEach(c => { const s = scoreOf(c); b[s==null?3:s>=80?0:s>=60?1:2].n++; });
+  const total = candidates.length; let off = 25;
+  let svg = `<circle cx="21" cy="21" r="15.9" fill="none" stroke="#263049" stroke-width="5"/>`;
+  b.forEach(x => { if(!x.n) return; const p = x.n/total*100;
+    svg += `<circle cx="21" cy="21" r="15.9" fill="none" stroke="${x.color}" stroke-width="5" stroke-dasharray="${p} ${100-p}" stroke-dashoffset="${off}"/>`; off -= p; });
+  svg += `<text x="21" y="22.5" text-anchor="middle" fill="#e6ebf5" font-size="7" font-weight="600">${total}</text>`;
+  document.getElementById("donut").innerHTML = svg;
+  document.getElementById("legend").innerHTML = b.map(x => `<div><span class="dot" style="background:${x.color}"></span>${x.label}: <b>${x.n}</b></div>`).join("");
+}
+
+function renderDetail(){
+  const el = document.getElementById("detail");
+  const c = candidates[selected];
+  if(!c){ el.innerHTML = `<div class="empty">Klik kandidat untuk melihat profil lengkap.</div>`; return; }
+  const p = c.personal_info || {}, s = scoreOf(c);
+  const chips = (arr, cls) => (arr||[]).map(x => `<span class="chip ${cls}">${esc(x)}</span>`).join("") || `<span style="color:var(--muted)">—</span>`;
+  el.innerHTML = `
+    <h2>Profil Kandidat <button class="danger" id="btnDel">Hapus</button></h2>
+    <div class="name">${esc(nameOf(c))}</div>
+    <div class="meta">${[p.email,p.phone,p.location].filter(Boolean).map(esc).join(" · ") || "Kontak tidak tersedia"}
+      ${p.linkedin ? `<br>${esc(p.linkedin)}` : ""}${p.portfolio ? ` · ${esc(p.portfolio)}` : ""}</div>
+    <div class="score" style="width:100%"><b style="color:${scoreColor(s)};font-size:20px">${s ?? "—"}</b><span class="bar"><span style="width:${s??0}%;background:${scoreColor(s)}"></span></span></div>
+    ${c.match_reason ? `<div class="meta" style="margin-top:6px">${esc(c.match_reason)}</div>` : ""}
+    <h3>Ringkasan</h3><div>${esc(c.summary || "—")}</div>
+    <h3>Pengalaman (${expOf(c)} tahun)</h3>
+    <div class="tl">${(c.work_experience||[]).map(w => `<div><b>${esc(w.position)}</b> — ${esc(w.company)}<small>${esc(w.start_date)} s/d ${esc(w.end_date)}</small>${w.description?esc(w.description):""}</div>`).join("") || `<div style="color:var(--muted)">Belum ada pengalaman kerja</div>`}</div>
+    <h3>Pendidikan</h3>
+    <div class="tl">${(c.education||[]).map(e => `<div><b>${esc([e.degree,e.major].filter(Boolean).join(" "))}</b> — ${esc(e.institution)}<small>${esc(e.start_date)} s/d ${esc(e.end_date)}${e.gpa?` · IPK ${esc(e.gpa)}`:""}</small></div>`).join("") || "—"}</div>
+    <h3>Skill</h3>
+    <div>${chips(c.skills?.hard_skills,"hard")}${chips(c.skills?.tools,"tool")}${chips(c.skills?.soft_skills,"soft")}</div>
+    <h3>Sertifikasi</h3>
+    <div>${(c.certifications||[]).map(x => `<div>${esc(x.name)} <span style="color:var(--muted)">(${esc([x.issuer,x.year].filter(Boolean).join(", "))})</span></div>`).join("") || `<span style="color:var(--muted)">—</span>`}</div>
+    ${(c.missing_fields||[]).length ? `<h3>Data tidak tersedia di CV</h3><div class="warn">${c.missing_fields.map(esc).join(", ")}</div>` : ""}`;
+  document.getElementById("btnDel").onclick = () => { candidates.splice(selected,1); selected = null; save(); render(); };
+}
+
+/* ---------- events ---------- */
+document.getElementById("btnAdd").onclick = addFromText;
+document.getElementById("btnSample").onclick = () => {
+  JSON.parse(JSON.stringify(SAMPLE)).forEach(s => { if(!candidates.some(c => c.personal_info?.email === s.personal_info.email)) candidates.push(s); });
+  save(); render();
+};
+document.getElementById("btnClear").onclick = () => { candidates = []; selected = null; save(); render(); };
+document.getElementById("btnExport").onclick = exportCsv;
+document.getElementById("search").oninput = renderTable;
+document.getElementById("filterScore").onchange = renderTable;
+document.querySelectorAll("th").forEach(th => th.onclick = () => {
+  const k = th.dataset.k; if(sortKey === k) sortDir *= -1; else { sortKey = k; sortDir = (k==="name"||k==="edu") ? 1 : -1; } renderTable();
+});
+
+load();
+if(!candidates.length) candidates = JSON.parse(JSON.stringify(SAMPLE));
+selected = 0;
+render();
+</script>
+</body>
+</html>
