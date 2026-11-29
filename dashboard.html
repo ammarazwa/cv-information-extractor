@@ -254,8 +254,9 @@ function renderKpis(){
   document.getElementById("kScore").style.color = scoreColor(avgS);
   document.getElementById("kScoreSub").textContent = scores.length ? `dari ${scores.length} kandidat bernilai` : "belum ada skor";
   document.getElementById("kExp").textContent = avgE ?? "—";
-  document.getElementById("kSkill").textContent = freq[0]?.[0] ?? "—";
-  document.getElementById("kSkillSub").textContent = freq[0] ? `dimiliki ${freq[0][1]} kandidat` : "—";
+  const shared = freq[0] && freq[0][1] > 1;
+  document.getElementById("kSkill").textContent = shared ? freq[0][0] : (freq.length ? "Beragam" : "—");
+  document.getElementById("kSkillSub").textContent = shared ? `dimiliki ${freq[0][1]} kandidat` : (freq.length ? `${freq.length} skill unik, tidak ada yang sama` : "—");
 }
 
 function renderTable(){
@@ -278,7 +279,8 @@ function renderTable(){
 
 function skillFreq(){
   const m = {};
-  candidates.forEach(c => new Set([...(c.skills?.hard_skills||[]), ...(c.skills?.tools||[])]).forEach(s => m[s] = (m[s]||0)+1));
+  const norm = s => String(s).replace(/\s*\(.*?\)\s*/g, "").trim();
+  candidates.forEach(c => new Set([...(c.skills?.hard_skills||[]), ...(c.skills?.tools||[])].map(norm).filter(Boolean)).forEach(s => m[s] = (m[s]||0)+1));
   return Object.entries(m).sort((a,b) => b[1]-a[1]);
 }
 
