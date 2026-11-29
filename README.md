@@ -45,6 +45,7 @@ Catatan: model lebih mengikuti contoh few-shot dibanding aturan, sehingga langka
 
 | | |
 |---|---|
+| Eksplorasi IBM Bob (project dibuka di Bob) | ![](screenshots/00-eksplorasi-bob.png) |
 | Prompt di IBM Bob | ![](screenshots/01-prompt-ibm-bob.png) |
 | Hasil v1 (pengalaman salah, dikoreksi di luar JSON) | ![](screenshots/02-hasil-v1-koreksi-pengalaman.png) |
 | Analisis perbaikan iterasi 5 | ![](screenshots/03-iterasi-5-analisis-perbaikan.png) |
